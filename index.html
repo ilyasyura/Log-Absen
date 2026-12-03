@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html id="absensi-app" lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aplikasi Absensi Harian</title>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --bg-card: #12121a;
+      --fg: #e8e8f0;
+      --muted: #6b6b80;
+      --accent: #00d4aa;
+      --danger: #ff5f57;
+      --warning: #ffbf00;
+      --border: #2a2a3a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      margin: 0;
+      padding: 20px;
+      line-height: 1.5;
+    }
+
+    h1 { margin-top: 0; font-size: 1.5rem; }
+
+    .form-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .form-section h2 {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+      color: var(--fg);
+      font-size: 0.95rem;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .btn {
+      display: inline-block;
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      border-radius: 4px;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn:hover { background: #00bb99; }
+
+    .btn-danger {
+      background: var(--danger);
+    }
+
+    .btn-danger:hover { background: #e0453e; }
+
+    .btn-secondary {
+      background: var(--bg);
+      color: var(--fg);
+    }
+
+    .table-section { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td,
+    th {
+      border: 1px solid var(--border);
+      padding: 10px 8px;
+      vertical-align: top;
+      font-size: 0.85rem;
+    }
+
+    td { background: var(--bg); }
+
+    /* Weekend highlight — merah muda untuk baris Minggu */
+    td[data-hari="Minggu"],
+    tr[data-hari="Minggu"] { background: rgba(255, 0, 0, 0.08) !important; }
+
+    /* Card mode untuk layar sempit (<640px) — baris tampil sebagai kartu */
+    @media (max-width: 640px) {
+      table,
+      tbody,
+      thead,
+      tbody th,
+      tbody td {
+        display: block;
+      }
+      table { width: 100%; min-width: 0; border-collapse: separate; }
+      thead { display: none; }
+      tbody { display: block; }
+      tbody tr {
+        display: block;
+        margin-bottom: 14px;
+        padding: 14px;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        word-break: break-word;
+      }
+      tbody td {
+        display: flex;
+        gap: 10px;
+        padding: 6px 0;
+        border: none;
+        background: transparent;
+        white-space: normal;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+      }
+      tbody td::before {
+        content: attr(data-label);
+        flex: 0 0 42%;
+        font-weight: 600;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+      tbody td:last-child {
+        display: flex;
+        justify-content: flex-end;
+        padding-top: 10px;
+        margin-top: 6px;
+        border-top: 1px solid var(--border);
+      }
+      tbody td:last-child::before { display: none; }
+      .row-actions { justify-content: flex-end; }
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 4px;
+    }
+    .row-actions button {
+      font-size: 0.7rem;
+      padding: 4px 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Aplikasi Absensi Harian</h1>
+
+  <!-- Formulir input data absen -->
+  <div class="form-section">
+    <h2>Catat Absensi Baru</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="date">Tanggal</label>
+        <input type="date" id="date" required>
+      </div>
+      <div class="form-group">
+        <label for="task">Task / Activity / Project Name / Ticket No</label>
+        <textarea id="task" rows="3" placeholder="Contoh: Website redesign / PRJ-123"></textarea>
+      </div>
+      <div class="form-group">
+        <label>START TIME</label>
+        <input type="time" id="start-time" min="00:00" max="23:59">
+      </div>
+      <div class="form-group">
+        <label>END TIME</label>
+        <input type="time" id="end-time" min="00:00" max="23:59">
+      </div>
+      <div class="form-group">
+        <label for="remark">REMARK</label>
+        <select id="remark">
+          <option value="WFO">WFO</option>
+          <option value="WFH">WFH</option>
+          <option value="Weekend">Weekend</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top: 12px; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center;">
+      <button class="btn" id="btn-simpan">Simpan</button>
+      <button class="btn btn-secondary" id="btn-bersihkan">Bersihkan</button>
+    </div>
+  </div>
+
+  <!-- Tabel hasil -->
+  <div class="table-section">
+    <table id="tabel-absensi">
+      <thead>
+        <tr>
+          <th>DATE</th>
+          <th>Task / Activity / Project Name / Ticket No</th>
+          <th>START TIME</th>
+          <th>END TIME</th>
+          <th>REMARK</th>
+          <th style="width: 120px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Tombol ekspor & backup -->
+  <div style="margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+    <button class="btn" id="btn-copy">Copy ke Clipboard</button>
+    <button class="btn btn-secondary" id="btn-download">Download CSV Bulanan</button>
+    <button class="btn" id="btn-backup">Export Backup (JSON)</button>
+    <label class="btn btn-secondary" style="text-align:center; cursor:pointer; margin:0;">
+      Import Backup (JSON)
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none;">
+    </label>
+    <select id="filter-bulan" style="grid-column: span 2;">
+      <option value="semua">Semua bulan</option>
+      <option value="ini">Bulan ini</option>
+      <option value="lalu">Bulan lalu</option>
+    </select>
+    <span style="color: var(--muted); font-size: 0.85rem; grid-column: span 2;">Filter: <span id="filter-label">Semua data</span></span>
+  </div>
+
+  <script>
+    /** @type {Array<{date:string, task:string, start:string, end:string, remark:string, day:string}>} */
+    let records = [];
+
+    const hariMinggu = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+    function hariDalamMinggu(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      return hariMinggu[d.getDay()];
+    }
+
+    // Isi otomatis Tanggal hari ini, START TIME 09:00 dan END TIME 18:00 saat membuka halaman
+    function autoFillTimes() {
+      document.getElementById('date').value = todayString();
+      document.getElementById('start-time').value = '09:00';
+      document.getElementById('end-time').value = '18:00';
+    }
+
+    function todayString() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    // Muat data dari localStorage saat init
+    function loadRecords() {
+      const data = localStorage.getItem('absensi-records');
+      if (data) records = JSON.parse(data);
+    }
+
+    // Simpan ke localStorage setiap perubahan
+    function saveRecords() {
+      localStorage.setItem('absensi-records', JSON.stringify(records));
+    }
+
+    function renderTabel(filterBulan = 'semua') {
+      const tbody = document.querySelector('#tabel-absensi tbody');
+      tbody.innerHTML = '';
+      let menampilkan = 0;
+
+      records
+        .sort((a, b) => new Date(a.date) - new Date(b.date))
+        .forEach((r, idx) => {
+          const bulanFile = r.date.slice(0, 7);
+          if (filterBulan !== 'semua') {
+            const bulanAktif = new Date().toISOString().slice(0, 7);
+            let filterTarget = filterBulan === 'ini' ? bulanAktif : '';
+            if (filterBulan === 'lalu') {
+              const lalu = new Date();
+              lalu.setMonth(lalu.getMonth() - 1);
+              filterTarget = lalu.toISOString().slice(0, 7);
+            }
+            if (bulanFile !== filterTarget) return;
+          }
+
+          const isWeekend = r.day === 'Minggu';
+          const dom = document.createElement('tr');
+          dom.style.background = isWeekend ? 'rgba(255,0,0,0.08)' : '';
+          dom.dataset.hari = r.day;
+
+          const actions = `
+            <div class="row-actions">
+              <button class="btn btn-secondary" onclick="editBaris(${idx})">Edit</button>
+              <button class="btn btn-danger" onclick="hapusBaris(${idx})">Hapus</button>
+            </div>
+          `;
+
+          dom.innerHTML = `
+            <td data-label="Tanggal">${r.date}</td>
+            <td title="${r.task}" data-label="Task / Activity / Project Name / Ticket No">${r.task || '-'}</td>
+            <td title="${r.start}" data-label="START TIME">${r.start}</td>
+            <td title="${r.end}" data-label="END TIME">${r.end}</td>
+            <td title="${r.remark}" data-label="REMARK">${r.remark || '-'}</td>
+            <td>${actions}</td>
+          `;
+
+          tbody.appendChild(dom);
+          menampilkan++;
+        });
+
+      document.getElementById('filter-label').textContent =
+        menampilkan > 0 ? menampilkan + ' baris' : 'Tidak ada data';
+    }
+
+    function editBaris(idx) {
+      const r = records[idx];
+      document.getElementById('date').value = r.date;
+      document.getElementById('task').value = r.task;
+
+      document.getElementById('start-time').value = r.start;
+      document.getElementById('end-time').value = r.end;
+      document.getElementById('remark').value = r.remark || 'WFO';
+      hapusBaris(idx);
+    }
+
+    function hapusBaris(idx) {
+      records.splice(idx, 1);
+      saveRecords();
+      renderTabel(document.getElementById('filter-bulan').value);
+    }
+
+    document.getElementById('btn-simpan').onclick = () => {
+      const date = document.getElementById('date').value || todayString();
+      const task = document.getElementById('task').value.trim();
+      const start = document.getElementById('start-time').value || '09:00';
+      const end = document.getElementById('end-time').value || '18:00';
+      const remark = document.getElementById('remark').value.trim();
+
+      if (!date) { alert('Tanggal wajib diisi'); return; }
+
+      const day = hariDalamMinggu(date);
+
+      records.push({
+        date,
+        task: task || '—',
+        start,
+        end,
+        remark,
+        day,
+      });
+
+      saveRecords();
+      renderTabel(document.getElementById('filter-bulan').value);
+
+      document.getElementById('task').value = '';
+      document.getElementById('remark').value = 'WFO';
+      autoFillTimes();
+    };
+
+    document.getElementById('btn-bersihkan').onclick = () => {
+      document.getElementById('date').value = todayString();
+      document.getElementById('task').value = '';
+      document.getElementById('start-time').value = '09:00';
+      document.getElementById('end-time').value = '18:00';
+      document.getElementById('remark').value = 'WFO';
+    };
+
+    // Copy tabel ke clipboard: HTML asli untuk Word/Google Docs + teks pipe sebagai cadangan
+    document.getElementById('btn-copy').onclick = () => {
+      const rows = document.querySelectorAll('#tabel-absensi tbody tr');
+      const header = ['DATE', 'Task / Activity / Project Name / Ticket No', 'START TIME', 'END TIME', 'REMARK'];
+
+      const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[c]);
+
+      let plain = header.join('|') + '\n';
+      let html = '<table><thead><tr>' + header.map(h => '<th>' + escapeHtml(h) + '</th>').join('') + '</tr></thead><tbody>';
+
+      rows.forEach(tr => {
+        const cells = tr.querySelectorAll('td:not(:last-child)');
+        const values = Array.from(cells).map(td => td.textContent.trim());
+        plain += values.join('|') + '\n';
+        const bg = tr.dataset.hari === 'Minggu' ? ' style="background:#ffdddd"' : '';
+        html += '<tr' + bg + '>' + values.map(v => '<td>' + escapeHtml(v) + '</td>').join('') + '</tr>';
+      });
+
+      html += '</tbody></table>';
+
+      if (window.ClipboardItem && navigator.clipboard.write) {
+        const item = new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([plain], { type: 'text/plain' })
+        });
+        navigator.clipboard.write([item]).then(() => {
+          alert('Tersalin sebagai tabel! Paste langsung ke Word atau Google Docs.');
+        }).catch(() => fallbackCopy(plain));
+      } else {
+        fallbackCopy(plain);
+      }
+    };
+
+    function fallbackCopy(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        alert('Tersalin sebagai teks. Di Google Docs: pilih teks lalu Table > Convert text to table (pemisah |).');
+      });
+    }
+
+    // Download file CSV untuk bulan yang difilter
+    document.getElementById('btn-download').onclick = () => {
+      const bulan = document.getElementById('filter-bulan').value;
+      const filtered = records.filter(r => {
+        if (bulan === 'semua') return true;
+        const b = r.date.slice(0, 7);
+        if (bulan === 'ini') {
+          return b === new Date().toISOString().slice(0, 7);
+        }
+        if (bulan === 'lalu') {
+          const lalu = new Date();
+          lalu.setMonth(lalu.getMonth() - 1);
+          return b === lalu.toISOString().slice(0, 7);
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        alert('Tidak ada data untuk bulan yang dipilih');
+        return;
+      }
+
+      let csv = 'DATE|Task / Activity / Project Name / Ticket No|START TIME|END TIME|REMARK\n';
+      filtered.forEach(r => {
+        csv += `${r.date}|${r.task}|${r.start}|${r.end}|${r.remark || '-'}\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'absensi_' + bulan + '.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    // Ekspor semua data (backup JSON) untuk dipindah ke perangkat lain
+    document.getElementById('btn-backup').onclick = () => {
+      const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'absensi_backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    // Impor backup JSON; data baru ditambahkan tanpa menghapus yang sudah ada
+    document.getElementById('import-file').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (!Array.isArray(data)) throw new Error('Format tidak valid');
+          let added = 0;
+          data.forEach(r => {
+            if (!r || !r.date) return;
+            const exists = records.some(x => x.date === r.date && x.task === r.task && x.start === r.start);
+            if (!exists) {
+              records.push({
+                date: r.date,
+                task: r.task || '—',
+                start: r.start || '09:00',
+                end: r.end || '18:00',
+                remark: r.remark || 'WFO',
+                day: hariDalamMinggu(r.date),
+              });
+              added++;
+            }
+          });
+          saveRecords();
+          renderTabel(document.getElementById('filter-bulan').value);
+          alert('Impor selesai! ' + added + ' data baru ditambahkan.');
+        } catch (err) {
+          alert('File tidak valid. Pastikan itu file backup dari aplikasi ini.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = ''; // reset input supaya bisa pilih file sama lagi
+    };
+
+    // Inisialisasi
+    loadRecords();
+    autoFillTimes();
+    renderTabel('semua');
+
+    document.getElementById('filter-bulan').onchange = (e) => {
+      renderTabel(e.target.value);
+    };
+  </script>
+</body>
+</html>
