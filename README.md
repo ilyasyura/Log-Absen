@@ -34,8 +34,6 @@ A simple web application to record daily attendance. Features include:
 4. Klik **Copy ke Clipboard** lalu paste ke Word — bakal muncul tabel pas.
 5. Klik **Download CSV Bulanan** untuk arsip.
 
-Untuk update: cukup `git add .` → `git commit` → `git push`. Update akan muncul di link di atas dalam 1–2 menit.
-
 ## Lisensi
 
 Bebas digunakan untuk kebutuhan pribadi.
