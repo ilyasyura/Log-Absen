@@ -357,9 +357,12 @@
     }
 
     function hapusBaris(idx) {
-      records.splice(idx, 1);
-      saveRecords();
-      renderTabel(document.getElementById('filter-bulan').value);
+      if (confirm("Yakin ingin menghapus data ini?")) {
+        records.splice(idx, 1);
+        saveRecords();
+        renderTabel(document.getElementById('filter-bulan').value);
+        alert("Data berhasil dihapus");
+      }
     }
 
     document.getElementById('btn-simpan').onclick = () => {
